@@ -1,0 +1,35 @@
+package com.example.orderservice.client;
+
+import com.example.orderservice.dto.ProductResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+@Component
+public class ProductClient {
+
+    private final RestClient restClient;
+
+    public ProductClient(
+        RestClient.Builder builder,
+        @Value("${services.product.url}") String url
+    ) {
+        this.restClient = builder
+            .baseUrl(url)
+            .build();
+    }
+
+    public ProductResponse getById(Long id) {
+        return restClient.get()
+            .uri("/api/products/{id}", id)
+            .retrieve()
+            .body(ProductResponse.class);
+    }
+
+    public void reduceStock(Long id, Integer quantity) {
+        restClient.put()
+            .uri("/api/products/{id}/reduce-stock?quantity={qty}", id, quantity)
+            .retrieve()
+            .toBodilessEntity();
+    }
+}

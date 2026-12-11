@@ -6,6 +6,9 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,6 +37,30 @@ public class GlobalExceptionHandler {
                 "message", "Dữ liệu không hợp lệ",
                 "errors", errors
             ));
+    }
+
+    // Xử lý lỗi kết nối đến Service phụ thuộc (Lab 03 - Mục 7)
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<?> handleResourceAccess(ResourceAccessException ex) {
+        return ResponseEntity
+            .status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(Map.of("message", "Không thể kết nối đến Service phụ thuộc"));
+    }
+
+    // Xử lý trường hợp API của Service khác trả về lỗi 404 (Lab 03 - Mục 7)
+    @ExceptionHandler(HttpClientErrorException.NotFound.class)
+    public ResponseEntity<?> handleRemoteNotFound(HttpClientErrorException.NotFound ex) {
+        return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(Map.of("message", "Không tìm thấy dữ liệu tại Service phụ thuộc"));
+    }
+
+    // Xử lý trường hợp Service phụ thuộc trả về lỗi 5xx
+    @ExceptionHandler(HttpServerErrorException.class)
+    public ResponseEntity<?> handleRemoteServerError(HttpServerErrorException ex) {
+        return ResponseEntity
+            .status(HttpStatus.BAD_GATEWAY)
+            .body(Map.of("message", "Service phụ thuộc trả về lỗi không mong đợi"));
     }
 
     @ExceptionHandler(ProductNotFoundException.class)

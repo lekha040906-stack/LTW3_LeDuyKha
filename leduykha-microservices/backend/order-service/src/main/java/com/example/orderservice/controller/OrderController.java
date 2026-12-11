@@ -2,15 +2,13 @@ package com.example.orderservice.controller;
 
 import com.example.orderservice.dto.OrderRequest;
 import com.example.orderservice.dto.OrderResponse;
+import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Map;
@@ -21,17 +19,9 @@ import java.util.Map;
 public class OrderController {
 
     private final OrderService service;
-    private final RestClient restClient;
 
-    public OrderController(
-        OrderService service,
-        RestClient.Builder builder,
-        @Value("${product.service.url:http://localhost:8081}") String productServiceUrl
-    ) {
+    public OrderController(OrderService service) {
         this.service = service;
-        this.restClient = builder
-            .baseUrl(productServiceUrl)
-            .build();
     }
 
     @GetMapping
@@ -79,29 +69,19 @@ public class OrderController {
         return ResponseEntity.noContent().build();
     }
 
+    // API kiểm tra giao tiếp RestClient (Lab 03 - Mục 6)
+    @GetMapping("/product/{id}")
+    public ProductResponse getProduct(@PathVariable Long id) {
+        return service.getProduct(id);
+    }
+
     @GetMapping("/verify-product/{productId}")
     public ResponseEntity<?> verifyProductFromProductService(@PathVariable Long productId) {
-        try {
-            Map product = restClient.get()
-                .uri("/api/products/{id}", productId)
-                .retrieve()
-                .body(Map.class);
-            return ResponseEntity.ok(Map.of(
-                "status", "CONNECTED_SUCCESS",
-                "message", "Order Service đã gọi thành công Product Service (port 8081)",
-                "product", product
-            ));
-        } catch (HttpClientErrorException.NotFound e) {
-            return ResponseEntity.status(404).body(Map.of(
-                "status", "PRODUCT_NOT_FOUND",
-                "message", "Không tìm thấy đồ uống có ID: " + productId + " từ Product Service"
-            ));
-        } catch (Exception e) {
-            return ResponseEntity.status(503).body(Map.of(
-                "status", "PRODUCT_SERVICE_OFFLINE",
-                "message", "Không thể kết nối đến Product Service tại http://localhost:8081. Hãy chắc chắn Product Service đang chạy!",
-                "error", e.getMessage()
-            ));
-        }
+        ProductResponse product = service.getProduct(productId);
+        return ResponseEntity.ok(Map.of(
+            "status", "CONNECTED_SUCCESS",
+            "message", "Order Service đã gọi thành công Product Service qua ProductClient",
+            "product", product
+        ));
     }
 }

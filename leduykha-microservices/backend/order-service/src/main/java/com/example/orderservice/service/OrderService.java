@@ -1,21 +1,17 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.client.ProductClient;
 import com.example.orderservice.dto.OrderItemRequest;
 import com.example.orderservice.dto.OrderItemResponse;
 import com.example.orderservice.dto.OrderRequest;
 import com.example.orderservice.dto.OrderResponse;
-import com.example.orderservice.dto.ProductDto;
+import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
-import com.example.orderservice.exception.ProductNotFoundException;
 import com.example.orderservice.exception.ProductUnavailableException;
 import com.example.orderservice.exception.ResourceNotFoundException;
-import com.example.orderservice.exception.ServiceUnavailableException;
 import com.example.orderservice.repository.OrderRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -27,17 +23,15 @@ import java.util.stream.Collectors;
 public class OrderService {
 
     private final OrderRepository repository;
-    private final RestClient restClient;
+    private final ProductClient productClient;
 
-    public OrderService(
-        OrderRepository repository,
-        RestClient.Builder builder,
-        @Value("${product.service.url:http://localhost:8081}") String productServiceUrl
-    ) {
+    public OrderService(OrderRepository repository, ProductClient productClient) {
         this.repository = repository;
-        this.restClient = builder
-            .baseUrl(productServiceUrl)
-            .build();
+        this.productClient = productClient;
+    }
+
+    public ProductResponse getProduct(Long productId) {
+        return productClient.getById(productId);
     }
 
     public List<Order> getAll() {
@@ -81,16 +75,16 @@ public class OrderService {
         List<OrderItem> orderItems = new ArrayList<>();
 
         for (OrderItemRequest itemReq : request.getItems()) {
-            ProductDto product = fetchProductFromProductService(itemReq.getProductId());
+            ProductResponse product = productClient.getById(itemReq.getProductId());
 
-            if (product.getIsAvailable() != null && !product.getIsAvailable()) {
-                throw new ProductUnavailableException("Món '" + product.getName() + "' hiện đang tạm ngưng phục vụ.");
+            if (product.isAvailable() != null && !product.isAvailable()) {
+                throw new ProductUnavailableException("Món '" + product.name() + "' hiện đang tạm ngưng phục vụ.");
             }
-            if (product.getQuantity() != null && product.getQuantity() < itemReq.getQuantity()) {
-                throw new ProductUnavailableException("Món '" + product.getName() + "' không đủ số lượng (còn: " + product.getQuantity() + ", yêu cầu: " + itemReq.getQuantity() + ")");
+            if (product.quantity() != null && product.quantity() < itemReq.getQuantity()) {
+                throw new ProductUnavailableException("Món '" + product.name() + "' không đủ số lượng (còn: " + product.quantity() + ", yêu cầu: " + itemReq.getQuantity() + ")");
             }
 
-            BigDecimal unitPrice = product.getPrice();
+            BigDecimal unitPrice = product.price();
             BigDecimal sizeExtra = "L".equalsIgnoreCase(itemReq.getSize()) ? BigDecimal.valueOf(5000) : BigDecimal.ZERO;
             BigDecimal finalItemPrice = unitPrice.add(sizeExtra);
             BigDecimal subtotal = finalItemPrice.multiply(BigDecimal.valueOf(itemReq.getQuantity()));
@@ -98,8 +92,8 @@ public class OrderService {
             totalAmount = totalAmount.add(subtotal);
 
             OrderItem orderItem = new OrderItem(
-                product.getId(),
-                product.getName(),
+                product.id(),
+                product.name(),
                 itemReq.getQuantity(),
                 finalItemPrice,
                 subtotal,
@@ -112,7 +106,7 @@ public class OrderService {
             orderItem.setOrder(order);
             orderItems.add(orderItem);
 
-            reduceStockOnProductService(product.getId(), itemReq.getQuantity());
+            reduceStockOnProductService(product.id(), itemReq.getQuantity());
         }
 
         order.setTotalAmount(totalAmount);
@@ -122,25 +116,9 @@ public class OrderService {
         return toResponseDto(savedOrder);
     }
 
-    private ProductDto fetchProductFromProductService(Long productId) {
-        try {
-            return restClient.get()
-                .uri("/api/products/{id}", productId)
-                .retrieve()
-                .body(ProductDto.class);
-        } catch (HttpClientErrorException.NotFound e) {
-            throw new ProductNotFoundException("Đồ uống với ID " + productId + " không tồn tại trong Product Service");
-        } catch (Exception e) {
-            throw new ServiceUnavailableException("Không thể kết nối đến Product Service (port 8081). Chi tiết: " + e.getMessage());
-        }
-    }
-
     private void reduceStockOnProductService(Long productId, Integer quantity) {
         try {
-            restClient.put()
-                .uri("/api/products/{id}/reduce-stock?quantity={qty}", productId, quantity)
-                .retrieve()
-                .toBodilessEntity();
+            productClient.reduceStock(productId, quantity);
         } catch (Exception e) {
             System.err.println("Cảnh báo: Không thể giảm tồn kho sản phẩm " + productId + ": " + e.getMessage());
         }
