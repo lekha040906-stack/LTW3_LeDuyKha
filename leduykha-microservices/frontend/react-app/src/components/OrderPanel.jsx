@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { orderService } from '../services/orderService';
 import { extractApiError, formatVND } from '../services/api';
+import { getDrinkPhoto } from '../utils/productImages';
 
 export default function OrderPanel() {
   const { cartItems, updateQuantity, removeItem, clearCart, totalCount, totalAmount } = useCart();
@@ -147,7 +148,9 @@ export default function OrderPanel() {
         ) : (
           cartItems.map((x, idx) => (
             <div key={idx} className="cart-item">
-              <div className="cart-thumb">{x.image || '🧋'}</div>
+              <div className="cart-thumb">
+                <img src={getDrinkPhoto({ name: x.name })} alt={x.name} />
+              </div>
               <div className="cart-detail">
                 <strong>{x.name}</strong>
                 <small>

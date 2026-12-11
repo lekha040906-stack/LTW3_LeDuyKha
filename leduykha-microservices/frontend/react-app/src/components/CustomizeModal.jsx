@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatVND } from '../services/api';
+import { getDrinkPhoto } from '../utils/productImages';
 
 const TOPPING_LIST = [
   { name: 'Trân châu đen', extra: 7000 },
@@ -50,7 +51,9 @@ export default function CustomizeModal({ product, onClose, onConfirm }) {
         </div>
 
         <div className="modal-product">
-          <div className="thumb-box">{product.image || '🧋'}</div>
+          <div className="thumb-box">
+            <img src={getDrinkPhoto(product)} alt={product.name} />
+          </div>
           <div>
             <h4>{product.name}</h4>
             <p>{formatVND(displayPrice)}</p>

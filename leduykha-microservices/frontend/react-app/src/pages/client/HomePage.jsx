@@ -4,6 +4,7 @@ import { categoryService } from '../../services/categoryService';
 import { extractApiError, formatVND } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import CustomizeModal from '../../components/CustomizeModal';
+import { getDrinkPhoto } from '../../utils/productImages';
 
 export default function HomePage() {
   const [products, setProducts] = useState([]);
@@ -123,8 +124,18 @@ export default function HomePage() {
               onClick={() => setModalProduct(p)}
             >
               <div className="product-img">
-                <span>{p.image || '🧋'}</span>
-                {idx < 2 && <span className="tag">{idx === 0 ? 'BÁN CHẠY' : 'YÊU THÍCH'}</span>}
+                <img
+                  src={getDrinkPhoto(p)}
+                  alt={p.name}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+                {idx === 0 && <span className="tag">🔥 BÁN CHẠY</span>}
+                {idx === 1 && <span className="tag tag-fav">⭐ YÊU THÍCH</span>}
+                {idx === 2 && <span className="tag tag-new">✨ MỚI</span>}
+                <span className="stock-pill">Còn {p.quantity}</span>
               </div>
               <div className="product-info">
                 <h4>{p.name}</h4>

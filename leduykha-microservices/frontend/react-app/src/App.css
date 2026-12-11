@@ -1305,3 +1305,76 @@ td {
     font-size: 21px;
   }
 }
+
+/* Visual Polish & Micro-interactions */
+.product-img img {
+  transition: transform 0.35s ease;
+}
+
+.product:hover .product-img img {
+  transform: scale(1.07);
+}
+
+.tag {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(4px);
+}
+
+.tag-fav {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.tag-new {
+  background: var(--mint);
+  color: var(--green-dark);
+}
+
+.stock-pill {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+}
+
+.product:hover .add {
+  background: var(--green);
+  color: #fff;
+}
+
+.add {
+  transition: background 0.2s, color 0.2s, transform 0.15s;
+}
+
+.add:active {
+  transform: scale(0.92);
+}
+
+.modal-product .thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.choice {
+  transition: all 0.15s ease;
+}
+
+.choice:hover {
+  border-color: var(--green);
+}
+
+.checkout {
+  transition: background 0.2s, transform 0.15s;
+}
+
+.checkout:active:not(:disabled) {
+  transform: translateY(1px);
+}
