@@ -1,6 +1,9 @@
 package com.example.productservice.service;
 
+import com.example.productservice.dto.CategoryRequest;
+import com.example.productservice.dto.CategoryResponse;
 import com.example.productservice.entity.Category;
+import com.example.productservice.exception.ResourceNotFoundException;
 import com.example.productservice.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
 
@@ -15,37 +18,47 @@ public class CategoryService {
         this.repository = repository;
     }
 
-    public List<Category> getAll() {
-        return repository.findAll();
+    private CategoryResponse toResponse(Category c) {
+        return new CategoryResponse(c.getId(), c.getName(), c.getDescription(), c.getIcon(), c.getActive());
     }
 
-    public Category getById(Long id) {
-        return repository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy loại sản phẩm có ID: " + id));
+    public List<CategoryResponse> getAll() {
+        return repository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public Category create(Category category) {
-        if (category.getName() == null || category.getName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Tên loại sản phẩm không được để trống");
-        }
-        return repository.save(category);
+    public CategoryResponse getById(Long id) {
+        Category category = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại sản phẩm có ID: " + id));
+        return toResponse(category);
     }
 
-    public Category update(Long id, Category categoryDetails) {
-        Category category = getById(id);
-        if (categoryDetails.getName() != null && !categoryDetails.getName().trim().isEmpty()) {
-            category.setName(categoryDetails.getName().trim());
+    public CategoryResponse create(CategoryRequest request) {
+        Category category = new Category(
+            request.name().trim(),
+            request.description(),
+            request.icon() != null && !request.icon().isBlank() ? request.icon() : "🧋"
+        );
+        if (request.active() != null) {
+            category.setActive(request.active());
         }
-        category.setDescription(categoryDetails.getDescription());
-        category.setIcon(categoryDetails.getIcon());
-        if (categoryDetails.getActive() != null) {
-            category.setActive(categoryDetails.getActive());
+        return toResponse(repository.save(category));
+    }
+
+    public CategoryResponse update(Long id, CategoryRequest request) {
+        Category category = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại sản phẩm có ID: " + id));
+        category.setName(request.name().trim());
+        category.setDescription(request.description());
+        category.setIcon(request.icon() != null && !request.icon().isBlank() ? request.icon() : category.getIcon());
+        if (request.active() != null) {
+            category.setActive(request.active());
         }
-        return repository.save(category);
+        return toResponse(repository.save(category));
     }
 
     public void delete(Long id) {
-        Category category = getById(id);
+        Category category = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại sản phẩm có ID: " + id));
         repository.delete(category);
     }
 }

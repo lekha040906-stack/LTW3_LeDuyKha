@@ -15,7 +15,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
-@CrossOrigin(origins = "*")
 public class OrderController {
 
     private final OrderService service;
@@ -39,16 +38,10 @@ public class OrderController {
         return ResponseEntity.ok(service.toResponseDto(service.getByOrderCode(orderCode)));
     }
 
-    @PostMapping("/place-order")
-    public ResponseEntity<OrderResponse> placeOrder(@Valid @RequestBody OrderRequest request) {
+    @PostMapping({"", "/place-order"})
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderRequest request) {
         OrderResponse response = service.placeOrder(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-
-    @PostMapping
-    public ResponseEntity<Order> create(@Valid @RequestBody Order order) {
-        Order created = service.create(order);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")

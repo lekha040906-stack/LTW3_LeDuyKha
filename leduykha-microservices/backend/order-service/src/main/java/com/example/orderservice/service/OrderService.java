@@ -12,6 +12,7 @@ import com.example.orderservice.exception.ProductUnavailableException;
 import com.example.orderservice.exception.ResourceNotFoundException;
 import com.example.orderservice.repository.OrderRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -60,6 +61,7 @@ public class OrderService {
         return repository.save(order);
     }
 
+    @Transactional
     public OrderResponse placeOrder(OrderRequest request) {
         Order order = new Order();
         order.setOrderCode("ORDER-" + System.currentTimeMillis());
