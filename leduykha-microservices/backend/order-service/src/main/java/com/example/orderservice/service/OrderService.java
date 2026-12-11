@@ -6,10 +6,12 @@ import com.example.orderservice.dto.OrderItemResponse;
 import com.example.orderservice.dto.OrderRequest;
 import com.example.orderservice.dto.OrderResponse;
 import com.example.orderservice.dto.ProductResponse;
+import com.example.orderservice.dto.StockReduceMessage;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
 import com.example.orderservice.exception.ProductUnavailableException;
 import com.example.orderservice.exception.ResourceNotFoundException;
+import com.example.orderservice.messaging.OrderStockProducer;
 import com.example.orderservice.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,10 +27,16 @@ public class OrderService {
 
     private final OrderRepository repository;
     private final ProductClient productClient;
+    private final OrderStockProducer orderStockProducer;
 
-    public OrderService(OrderRepository repository, ProductClient productClient) {
+    public OrderService(
+        OrderRepository repository,
+        ProductClient productClient,
+        OrderStockProducer orderStockProducer
+    ) {
         this.repository = repository;
         this.productClient = productClient;
+        this.orderStockProducer = orderStockProducer;
     }
 
     public ProductResponse getProduct(Long productId) {
@@ -108,7 +116,7 @@ public class OrderService {
             orderItem.setOrder(order);
             orderItems.add(orderItem);
 
-            reduceStockOnProductService(product.id(), itemReq.getQuantity());
+            reduceStockAsyncOrFallback(product.id(), itemReq.getQuantity(), order.getOrderCode());
         }
 
         order.setTotalAmount(totalAmount);
@@ -118,11 +126,16 @@ public class OrderService {
         return toResponseDto(savedOrder);
     }
 
-    private void reduceStockOnProductService(Long productId, Integer quantity) {
+    private void reduceStockAsyncOrFallback(Long productId, Integer quantity, String orderCode) {
         try {
-            productClient.reduceStock(productId, quantity);
-        } catch (Exception e) {
-            System.err.println("Cảnh báo: Không thể giảm tồn kho sản phẩm " + productId + ": " + e.getMessage());
+            orderStockProducer.sendStockReduce(new StockReduceMessage(productId, quantity, orderCode));
+        } catch (Exception rabbitEx) {
+            System.err.println("Cảnh báo: RabbitMQ chưa sẵn sàng (" + rabbitEx.getMessage() + "), chuyển sang gọi đồng bộ RestClient.");
+            try {
+                productClient.reduceStock(productId, quantity);
+            } catch (Exception httpEx) {
+                System.err.println("Cảnh báo: Không thể giảm tồn kho sản phẩm " + productId + ": " + httpEx.getMessage());
+            }
         }
     }
 
