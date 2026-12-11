@@ -13,6 +13,64 @@ GO
 USE order_db;
 GO
 
+IF OBJECT_ID('dbo.orders', 'U') IS NULL
+CREATE TABLE dbo.orders (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    order_code VARCHAR(50) NOT NULL UNIQUE,
+    customer_name NVARCHAR(100),
+    phone VARCHAR(20),
+    order_type NVARCHAR(50),
+    total_amount DECIMAL(14, 2) DEFAULT 0,
+    payment_method NVARCHAR(50),
+    status NVARCHAR(50),
+    note NVARCHAR(MAX),
+    created_at DATETIME2 DEFAULT GETDATE()
+);
+GO
+
+IF OBJECT_ID('dbo.order_items', 'U') IS NULL
+CREATE TABLE dbo.order_items (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    product_id BIGINT NOT NULL,
+    product_name NVARCHAR(200),
+    quantity INT NOT NULL,
+    price DECIMAL(12, 2),
+    subtotal DECIMAL(14, 2),
+    size VARCHAR(10),
+    sugar VARCHAR(20),
+    ice VARCHAR(20),
+    toppings NVARCHAR(255),
+    note NVARCHAR(255),
+    order_id BIGINT NOT NULL,
+    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES dbo.orders(id) ON DELETE CASCADE
+);
+GO
+
+IF OBJECT_ID('dbo.carts', 'U') IS NULL
+CREATE TABLE dbo.carts (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    customer_id VARCHAR(100),
+    total_amount DECIMAL(14, 2) DEFAULT 0,
+    updated_at DATETIME2 DEFAULT GETDATE()
+);
+GO
+
+IF OBJECT_ID('dbo.cart_items', 'U') IS NULL
+CREATE TABLE dbo.cart_items (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    product_id BIGINT NOT NULL,
+    product_name NVARCHAR(200),
+    quantity INT NOT NULL,
+    price DECIMAL(12, 2),
+    size VARCHAR(10),
+    sugar VARCHAR(20),
+    ice VARCHAR(20),
+    toppings NVARCHAR(255),
+    cart_id BIGINT NOT NULL,
+    CONSTRAINT fk_cart_items_cart FOREIGN KEY (cart_id) REFERENCES dbo.carts(id) ON DELETE CASCADE
+);
+GO
+
 -- 1. BẢNG ORDERS (5 đơn hàng mẫu)
 SET IDENTITY_INSERT orders ON;
 INSERT INTO orders (id, order_code, customer_name, phone, order_type, total_amount, payment_method, status, note, created_at) VALUES
