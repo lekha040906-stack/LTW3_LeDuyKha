@@ -12,6 +12,7 @@ import com.example.orderservice.exception.ProductUnavailableException;
 import com.example.orderservice.exception.ResourceNotFoundException;
 import com.example.orderservice.exception.ServiceUnavailableException;
 import com.example.orderservice.repository.OrderRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -28,10 +29,14 @@ public class OrderService {
     private final OrderRepository repository;
     private final RestClient restClient;
 
-    public OrderService(OrderRepository repository, RestClient.Builder builder) {
+    public OrderService(
+        OrderRepository repository,
+        RestClient.Builder builder,
+        @Value("${product.service.url:http://localhost:8081}") String productServiceUrl
+    ) {
         this.repository = repository;
         this.restClient = builder
-            .baseUrl("http://localhost:8081")
+            .baseUrl(productServiceUrl)
             .build();
     }
 

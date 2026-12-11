@@ -642,13 +642,46 @@
             }
         }
 
-        function submitOrder() {
-            const total = cart.reduce((sum, item) => sum + item.price, 0);
-            const phone = document.getElementById('customerPhone').value || '0901234567';
-            alert(`🎉 ĐẶT HÀNG THÀNH CÔNG!\n- Tổng tiền: ${formatVND(total)}\n- Hình thức: ${orderType}\n- SĐT: ${phone}\nĐơn hàng đã được chuyển tới Order Service & Barista quầy pha chế!`);
-            cart = [];
-            updateCartHeader();
-            closeCart();
+        async function submitOrder() {
+            const nameInput = document.getElementById('customerName');
+            const customerName = nameInput ? nameInput.value.trim() : 'Khách hàng';
+            const phone = (document.getElementById('customerPhone').value || '').trim() || '0901234567';
+            const orderTypeMap = { take_away: 'Mang đi', dine_in: 'Tại bàn', delivery: 'Giao hàng' };
+            const payload = {
+                customerName: customerName || 'Khách hàng',
+                phone: phone,
+                orderType: orderTypeMap[orderType] || orderType || 'Mang đi',
+                paymentMethod: payMethod === 'vietqr' ? 'VietQR' : 'Tiền mặt',
+                items: cart.map(item => ({
+                    productId: item.product.id,
+                    quantity: 1,
+                    size: item.size || 'M',
+                    sugar: item.sugar || '50%',
+                    ice: item.ice || '50% đá',
+                    toppings: (item.toppings || []).join(', '),
+                    note: item.note || ''
+                }))
+            };
+            try {
+                const res = await fetch('http://localhost:8082/api/orders/place-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    const detail = data.errors ? Object.values(data.errors).join('\n') : '';
+                    alert(`❌ Đặt hàng thất bại: ${data.message || 'Lỗi'}\n${detail}`);
+                    return;
+                }
+                alert(`🎉 ĐẶT HÀNG THÀNH CÔNG!\n- Mã đơn: ${data.orderCode}\n- Tổng tiền: ${formatVND(data.totalAmount)}\n- Trạng thái: ${data.status}`);
+                cart = [];
+                updateCartHeader();
+                closeCart();
+                loadProducts();
+            } catch (err) {
+                alert('⚠️ Không thể kết nối Order Service (Port 8082): ' + err.message);
+            }
         }
 
         window.addEventListener('DOMContentLoaded', loadProducts);

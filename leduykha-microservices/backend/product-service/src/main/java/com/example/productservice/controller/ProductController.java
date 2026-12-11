@@ -41,8 +41,8 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProductResponse> update(@PathVariable Long id, @Valid @RequestBody Product product) {
-        Product updated = service.update(id, product);
+    public ResponseEntity<ProductResponse> update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
+        Product updated = service.updateFromDto(id, request);
         return ResponseEntity.ok(service.getById(updated.getId()));
     }
 
@@ -59,12 +59,12 @@ public class ProductController {
     }
 
     @GetMapping("/search")
-    public List<Product> search(@RequestParam(required = false, defaultValue = "") String keyword) {
+    public List<ProductResponse> search(@RequestParam(required = false, defaultValue = "") String keyword) {
         return service.search(keyword);
     }
 
     @GetMapping("/category/{categoryId}")
-    public List<Product> getByCategory(@PathVariable Long categoryId) {
+    public List<ProductResponse> getByCategory(@PathVariable Long categoryId) {
         return service.getByCategoryId(categoryId);
     }
 }

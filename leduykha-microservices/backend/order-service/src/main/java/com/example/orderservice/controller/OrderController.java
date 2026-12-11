@@ -5,6 +5,7 @@ import com.example.orderservice.dto.OrderResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,10 +23,14 @@ public class OrderController {
     private final OrderService service;
     private final RestClient restClient;
 
-    public OrderController(OrderService service, RestClient.Builder builder) {
+    public OrderController(
+        OrderService service,
+        RestClient.Builder builder,
+        @Value("${product.service.url:http://localhost:8081}") String productServiceUrl
+    ) {
         this.service = service;
         this.restClient = builder
-            .baseUrl("http://localhost:8081")
+            .baseUrl(productServiceUrl)
             .build();
     }
 
@@ -62,10 +67,10 @@ public class OrderController {
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<Order> updateStatus(@PathVariable Long id, @RequestParam String status) {
+    public ResponseEntity<OrderResponse> updateStatus(@PathVariable Long id, @RequestParam String status) {
         Order order = service.getById(id);
         order.setStatus(status);
-        return ResponseEntity.ok(service.update(id, order));
+        return ResponseEntity.ok(service.toResponseDto(service.update(id, order)));
     }
 
     @DeleteMapping("/{id}")

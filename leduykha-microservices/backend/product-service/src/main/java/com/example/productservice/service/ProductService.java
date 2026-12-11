@@ -30,6 +30,8 @@ public class ProductService {
     private ProductResponse toResponse(Product product) {
         String catName = product.getCategory() != null ? product.getCategory().getName() : "Trà sữa";
         String icon = product.getCategory() != null && product.getCategory().getIcon() != null ? product.getCategory().getIcon() : "🧋";
+        Long catId = product.getCategory() != null ? product.getCategory().getId() : null;
+        Long bId = product.getBrand() != null ? product.getBrand().getId() : null;
         return new ProductResponse(
             product.getId(),
             product.getName(),
@@ -40,7 +42,9 @@ public class ProductService {
             product.getDescription(),
             product.getSize(),
             product.getRating(),
-            product.getIsAvailable()
+            product.getIsAvailable(),
+            catId,
+            bId
         );
     }
 
@@ -112,6 +116,34 @@ public class ProductService {
         return repository.save(product);
     }
 
+    public Product updateFromDto(Long id, ProductRequest request) {
+        Product product = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));
+        product.setName(request.name().trim());
+        product.setPrice(request.price());
+        if (request.quantity() != null) {
+            product.setQuantity(request.quantity());
+            product.setIsAvailable(request.quantity() > 0);
+        }
+        if (request.description() != null) {
+            product.setDescription(request.description());
+        }
+        if (request.size() != null && !request.size().isBlank()) {
+            product.setSize(request.size());
+        }
+        if (request.categoryId() != null) {
+            Category category = categoryRepository.findById(request.categoryId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục: " + request.categoryId()));
+            product.setCategory(category);
+        }
+        if (request.brandId() != null) {
+            Brand brand = brandRepository.findById(request.brandId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thương hiệu: " + request.brandId()));
+            product.setBrand(brand);
+        }
+        return repository.save(product);
+    }
+
     public Product update(Long id, Product details) {
         Product product = repository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));
@@ -151,14 +183,14 @@ public class ProductService {
         repository.delete(product);
     }
 
-    public List<Product> search(String keyword) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return repository.findAll();
-        }
-        return repository.findByNameContainingIgnoreCase(keyword.trim());
+    public List<ProductResponse> search(String keyword) {
+        List<Product> list = (keyword == null || keyword.trim().isEmpty())
+            ? repository.findAll()
+            : repository.findByNameContainingIgnoreCase(keyword.trim());
+        return list.stream().map(this::toResponse).toList();
     }
 
-    public List<Product> getByCategoryId(Long categoryId) {
-        return repository.findByCategoryId(categoryId);
+    public List<ProductResponse> getByCategoryId(Long categoryId) {
+        return repository.findByCategoryId(categoryId).stream().map(this::toResponse).toList();
     }
 }
