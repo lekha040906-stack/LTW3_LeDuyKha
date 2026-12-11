@@ -4,7 +4,9 @@
 -- Sinh viên: Lê Duy Kha - MSSV: 2124110074
 -- ====================================================================
 
-CREATE DATABASE IF NOT EXISTS product_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4;
+DROP DATABASE IF EXISTS product_db;
+CREATE DATABASE product_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE product_db;
 
 CREATE TABLE IF NOT EXISTS categories (
