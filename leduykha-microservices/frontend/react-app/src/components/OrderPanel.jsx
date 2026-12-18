@@ -5,6 +5,7 @@ import { orderService } from '../services/orderService';
 import { paymentService } from '../services/paymentService';
 import { extractApiError, formatVND } from '../services/api';
 import { getDrinkPhoto } from '../utils/productImages';
+import { IconBag, IconUser } from './Icons';
 
 export default function OrderPanel() {
   const {
@@ -92,7 +93,6 @@ export default function OrderPanel() {
           });
           orderRes = { ...orderRes, status: 'Hoàn thành (Completed)' };
         } catch (payErr) {
-          // Order already created; surface payment warning on success page
           console.warn('Payment skipped:', payErr);
         }
       }
@@ -142,10 +142,12 @@ export default function OrderPanel() {
 
       <div className="customer-box">
         <div className="customer-row">
-          <div className="customer-icon">♙</div>
-          <div>
+          <div className="customer-icon">
+            <IconUser size={16} />
+          </div>
+          <div style={{ minWidth: 0 }}>
             <strong>{customerName || 'Khách lẻ'}</strong>
-            <small>{phone || 'Thêm thông tin khách hàng'}</small>
+            <small>{phone || 'Thêm số điện thoại'}</small>
           </div>
           <button
             type="button"
@@ -181,10 +183,12 @@ export default function OrderPanel() {
       <div className="cart-items">
         {cartItems.length === 0 ? (
           <div className="empty">
-            <b>🛍️</b>
+            <div className="empty-icon">
+              <IconBag size={20} />
+            </div>
             Chưa có món nào trong đơn hàng.
             <br />
-            Chọn món từ thực đơn để bắt đầu nhé!
+            Chọn món từ thực đơn để bắt đầu.
           </div>
         ) : (
           cartItems.map((x, idx) => (
@@ -237,9 +241,9 @@ export default function OrderPanel() {
       )}
 
       <div className="summary">
-        <div className="promo" style={{ marginBottom: promoFeedback ? 6 : 14 }}>
+        <div className="promo" style={{ marginBottom: promoFeedback ? 5 : 10 }}>
           <input
-            placeholder="Nhập mã giảm giá (MOC10)"
+            placeholder="Mã giảm giá (MOC10)"
             value={promoInput}
             onChange={(e) => setPromoInput(e.target.value)}
           />
@@ -248,22 +252,18 @@ export default function OrderPanel() {
           </button>
         </div>
         {promoFeedback && (
-          <div className="muted" style={{ marginBottom: 10, color: isPromoValid ? 'var(--green)' : '#b45309' }}>
+          <div className="muted" style={{ marginBottom: 8, color: isPromoValid ? 'var(--green)' : '#b45309' }}>
             {promoFeedback}
           </div>
         )}
 
-        <div className="form-row" style={{ marginBottom: 10, alignItems: 'center' }}>
-          <select
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-            style={{ flex: 1, padding: '7px 10px', borderRadius: 8, border: '1px solid var(--line)', fontSize: 11 }}
-          >
-            <option value="Tiền mặt">💵 Tiền mặt</option>
-            <option value="Chuyển khoản VietQR">🏦 VietQR</option>
-            <option value="MoMo">📱 Ví MoMo</option>
+        <div className="pay-options-row">
+          <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+            <option value="Tiền mặt">Tiền mặt</option>
+            <option value="Chuyển khoản VietQR">VietQR</option>
+            <option value="MoMo">Ví MoMo</option>
           </select>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, cursor: 'pointer' }}>
+          <label className="pay-now-toggle">
             <input
               type="checkbox"
               checked={payImmediately}
@@ -295,10 +295,10 @@ export default function OrderPanel() {
           {submitting
             ? 'Đang xử lý đơn...'
             : payImmediately
-              ? 'Thanh toán & Tạo đơn  →'
-              : 'Gửi đơn pha chế  →'}
+              ? 'Thanh toán & Tạo đơn →'
+              : 'Gửi đơn pha chế →'}
         </button>
-        <div className="payment-note">🔒 Giao dịch an toàn · Mộc Tea POS</div>
+        <div className="payment-note">Giao dịch bảo mật · Mộc Tea POS</div>
       </div>
     </aside>
   );

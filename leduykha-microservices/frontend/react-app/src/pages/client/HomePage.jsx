@@ -5,6 +5,7 @@ import { extractApiError, formatVND } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { getCurrentUser } from '../../services/authService';
 import CustomizeModal from '../../components/CustomizeModal';
+import { IconRefresh, IconSearch, IconUser } from '../../components/Icons';
 import { getDrinkPhoto } from '../../utils/productImages';
 
 export default function HomePage() {
@@ -38,9 +39,7 @@ export default function HomePage() {
 
   useEffect(() => {
     loadMenu();
-    const onOrderCreated = () => {
-      setTimeout(loadMenu, 400);
-    };
+    const onOrderCreated = () => setTimeout(loadMenu, 400);
     window.addEventListener('moctea:order-created', onOrderCreated);
     return () => window.removeEventListener('moctea:order-created', onOrderCreated);
   }, [loadMenu]);
@@ -58,7 +57,7 @@ export default function HomePage() {
       ice: 'Bình thường',
     });
     if (!res.ok) {
-      showToast(`⚠️ ${res.message}`);
+      showToast(res.message);
     }
   };
 
@@ -72,6 +71,7 @@ export default function HomePage() {
     return matchCat && matchKey;
   });
 
+  const featured = products[0];
   const todayLabel = new Date().toLocaleDateString('vi-VN', {
     weekday: 'long',
     day: 'numeric',
@@ -83,33 +83,44 @@ export default function HomePage() {
     <>
       <header className="pos-topbar">
         <div className="greeting">
-          <h1>Xin chào, {currentUser.fullName}! 👋</h1>
-          <p>{todayLabel} · Đồng bộ 4 Microservices (8081 · 8082 · 8083 · 8085).</p>
+          <h1>Xin chào, {currentUser.fullName}</h1>
+          <p>{todayLabel} · Hệ thống Mộc Tea POS</p>
         </div>
         <div className="top-actions">
           <button type="button" className="icon-btn" title="Làm mới thực đơn" onClick={loadMenu}>
-            🔄
+            <IconRefresh />
           </button>
           <div className="avatar" title={`${currentUser.fullName} (${currentUser.role})`}>
-            {currentUser.role.slice(0, 2).toUpperCase()}
+            <IconUser size={15} />
+            <span>{currentUser.role}</span>
           </div>
         </div>
       </header>
 
       <section className="hero">
         <div className="hero-text">
-          <div className="eyebrow">MỘC TEA · FRESH EVERY DAY</div>
+          <span className="eyebrow">MỘC TEA · FRESH EVERY DAY</span>
           <h2>
-            Một chút ngọt ngào,
+            Hương vị trà tươi,
             <br />
-            cho ngày thêm vui!
+            trọn vẹn từng khoảnh khắc
           </h2>
-          <p>Ưu đãi đặc biệt dành cho đơn hàng hôm nay (Mã giảm 10%: MOC10).</p>
+          <p>Nhập mã <strong>MOC10</strong> ở giỏ hàng để giảm ngay 10% tổng hóa đơn hôm nay.</p>
           <button type="button" onClick={() => document.getElementById('pos-search')?.focus()}>
-            Khám phá menu →
+            Chọn món ngay →
           </button>
         </div>
-        <div className="hero-art">🧋</div>
+
+        <div className="hero-showcase" onClick={() => featured && setModalProduct(featured)} style={{ cursor: featured ? 'pointer' : 'default' }}>
+          <img
+            src={getDrinkPhoto(featured || { name: 'trà sữa đường đen' })}
+            alt={featured?.name || 'Mộc Tea Signature'}
+          />
+          <div className="hero-showcase-caption">
+            <span>Best Seller</span>
+            <span>{featured ? formatVND(featured.price) : '35.000đ'}</span>
+          </div>
+        </div>
       </section>
 
       <div className="section-head">
@@ -119,16 +130,16 @@ export default function HomePage() {
 
       <div className="search-row">
         <div className="search">
-          <span>⌕</span>
+          <span><IconSearch /></span>
           <input
             id="pos-search"
-            placeholder="Tìm tên món, danh mục..."
+            placeholder="Tìm tên đồ uống, danh mục..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <button type="button" className="filter-btn" onClick={() => { setActiveCat('all'); setSearch(''); }}>
-          ☷ Tất cả
+          Đặt lại
         </button>
       </div>
 
@@ -147,13 +158,13 @@ export default function HomePage() {
             className={`cat ${String(activeCat) === String(c.id) ? 'active' : ''}`}
             onClick={() => setActiveCat(String(c.id))}
           >
-            {c.icon || '🧋'} {c.name}
+            {c.name}
           </button>
         ))}
       </div>
 
       {toast && <div className="alert-info">{toast}</div>}
-      {error && <div className="alert-error">⚠️ {error}</div>}
+      {error && <div className="alert-error">{error}</div>}
 
       {loading ? (
         <p className="muted">Đang tải thực đơn từ Product Service...</p>
@@ -176,14 +187,18 @@ export default function HomePage() {
                       e.currentTarget.style.display = 'none';
                     }}
                   />
-                  {idx === 0 && <span className="tag">🔥 BÁN CHẠY</span>}
-                  {idx === 1 && <span className="tag tag-fav">⭐ YÊU THÍCH</span>}
-                  {idx === 2 && <span className="tag tag-new">✨ MỚI</span>}
+                  {idx === 0 && <span className="tag">BÁN CHẠY</span>}
+                  {idx === 1 && <span className="tag tag-fav">YÊU THÍCH</span>}
+                  {idx === 2 && <span className="tag tag-new">MỚI</span>}
                   <span className="stock-pill">
                     {available ? `Còn ${p.quantity}` : 'Hết hàng'}
                   </span>
                 </div>
                 <div className="product-info">
+                  <div className="product-meta-top">
+                    <span>{(p.category || 'Trà sữa').toUpperCase()}</span>
+                    <span className="product-rating">★ {p.rating || '4.9'}</span>
+                  </div>
                   <h4>{p.name}</h4>
                   <p>{p.description || p.category}</p>
                   <div className="product-foot">
