@@ -48,6 +48,13 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- MySQL Driver (Profile mysql khi chưa mở SQL Server 1433) -->
+		<dependency>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- Spring Dotenv (Đọc file .env) -->
 		<dependency>
 			<groupId>me.paulschwarz</groupId>
