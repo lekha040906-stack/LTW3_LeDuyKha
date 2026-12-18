@@ -1378,3 +1378,32 @@ td {
 .checkout:active:not(:disabled) {
   transform: translateY(1px);
 }
+
+/* Layout refinements for POS & Order Lookup */
+.pos-app.pos-two-col {
+  grid-template-columns: 218px minmax(440px, 1fr);
+}
+
+@media (min-width: 1101px) {
+  .pos-sidebar,
+  .order-panel {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+.product.out-of-stock {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actions-cell {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.actions-cell .btn-sm {
+  white-space: nowrap;
+}

@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO orders (id, order_code, customer_name, phone, order_type, total_amount, payment_method, status, note) VALUES
-(1, 'ORDER-TRA-SUA-001', 'Lê Duy Kha', '0901234567', 'Mang đi (Takeaway)', 90000.00, 'Tiền mặt', 'Đang pha chế (Preparing)', 'Giao trước 14h, tách đá riêng'),
+(1, 'ORDER-TRA-SUA-001', 'Lê Duy Kha', '0901234567', 'Mang đi (Takeaway)', 90000.00, 'Tiền mặt', 'Hoàn thành (Completed)', 'Giao trước 14h, tách đá riêng'),
 (2, 'ORDER-TRA-SUA-002', 'Nguyễn Văn An', '0912345678', 'Tại bàn 03 (Dine-in)', 32000.00, 'Chuyển khoản VietQR', 'Hoàn thành (Completed)', 'Cho nhiều sả thơm'),
 (3, 'ORDER-TRA-SUA-003', 'Trần Thị Mai', '0988776655', 'Giao hàng (Delivery)', 118000.00, 'Tiền mặt', 'Đang giao (Delivering)', 'Giao hẻm 120 Kha Vạn Cân'),
 (4, 'ORDER-TRA-SUA-004', 'Phạm Hoàng Nam', '0933221100', 'Mang đi (Takeaway)', 42000.00, 'MoMo', 'Đang pha chế (Preparing)', 'Ít đá 30%, ngọt 50%'),

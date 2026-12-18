@@ -74,11 +74,11 @@ GO
 -- 1. BẢNG ORDERS (5 đơn hàng mẫu)
 SET IDENTITY_INSERT orders ON;
 INSERT INTO orders (id, order_code, customer_name, phone, order_type, total_amount, payment_method, status, note, created_at) VALUES
-(1, 'ORDER-TRA-SUA-001', N'Lê Duy Kha', '0901234567', N'Mang đi (Takeaway)', 90000.00, N'Tiền mặt', N'Đang pha chế (Preparing)', N'Giao trước 14h, tách đá riêng', GETDATE()),
-(2, 'ORDER-TRA-SUA-002', N'Nguyễn Văn An', '0912345678', N'Tại bàn 03 (Dine-in)', 32000.00, N'Chuyển khoản VietQR', N'Đã hoàn thành (Completed)', N'Cho nhiều sả thơm', GETDATE()),
+(1, 'ORDER-TRA-SUA-001', N'Lê Duy Kha', '0901234567', N'Mang đi (Takeaway)', 90000.00, N'Tiền mặt', N'Hoàn thành (Completed)', N'Giao trước 14h, tách đá riêng', GETDATE()),
+(2, 'ORDER-TRA-SUA-002', N'Nguyễn Văn An', '0912345678', N'Tại bàn 03 (Dine-in)', 32000.00, N'Chuyển khoản VietQR', N'Hoàn thành (Completed)', N'Cho nhiều sả thơm', GETDATE()),
 (3, 'ORDER-TRA-SUA-003', N'Trần Thị Mai', '0988776655', N'Giao hàng (Delivery)', 118000.00, N'Tiền mặt', N'Đang giao (Delivering)', N'Giao hẻm 120 Kha Vạn Cân', GETDATE()),
 (4, 'ORDER-TRA-SUA-004', N'Phạm Hoàng Nam', '0933221100', N'Mang đi (Takeaway)', 42000.00, N'MoMo', N'Đang pha chế (Preparing)', N'Ít đá 30%, ngọt 50%', GETDATE()),
-(5, 'ORDER-TRA-SUA-005', N'Võ Mỹ Linh', '0977889900', N'Tại bàn 05 (Dine-in)', 65000.00, N'Tiền mặt', N'Mới tiếp nhận (Pending)', N'Uống tại chỗ', GETDATE());
+(5, 'ORDER-TRA-SUA-005', N'Võ Mỹ Linh', '0977889900', N'Tại bàn 05 (Dine-in)', 65000.00, N'Tiền mặt', N'Chờ xử lý (Pending)', N'Uống tại chỗ', GETDATE());
 SET IDENTITY_INSERT orders OFF;
 GO
 

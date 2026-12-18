@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import { categoryService } from '../../services/categoryService';
 import { brandService } from '../../services/brandService';
 import { extractApiError, formatVND } from '../../services/api';
+import { getDrinkPhoto } from '../../utils/productImages';
 
 const EMPTY = {
   name: '',
@@ -15,13 +17,19 @@ const EMPTY = {
 };
 
 export default function AdminProductsPage() {
+  const { user } = useOutletContext() || { user: { role: 'Admin' } };
+  const isAdmin = user?.role === 'Admin';
+
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState('ALL');
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState('');
 
   const load = async () => {
     try {
@@ -34,7 +42,7 @@ export default function AdminProductsPage() {
       setCategories(c || []);
       setBrands(b || []);
     } catch (err) {
-      alert(extractApiError(err).message);
+      setNotice(`⚠️ ${extractApiError(err).message}`);
     }
   };
 
@@ -81,8 +89,10 @@ export default function AdminProductsPage() {
     try {
       if (editingId) {
         await productService.update(editingId, payload);
+        setNotice(`Đã cập nhật món "${form.name}".`);
       } else {
         await productService.create(payload);
+        setNotice(`Đã thêm món "${form.name}".`);
       }
       setShowModal(false);
       load();
@@ -95,17 +105,55 @@ export default function AdminProductsPage() {
     if (!window.confirm(`Xóa đồ uống "${name}"?`)) return;
     try {
       await productService.delete(id);
+      setNotice(`Đã xóa món "${name}".`);
       load();
     } catch (err) {
-      alert(extractApiError(err).message);
+      setNotice(`⚠️ ${extractApiError(err).message}`);
     }
   };
+
+  const filtered = products.filter((p) => {
+    const q = search.trim().toLowerCase();
+    const matchQ = !q || p.name.toLowerCase().includes(q);
+    const matchCat = catFilter === 'ALL' || String(p.categoryId) === String(catFilter);
+    return matchQ && matchCat;
+  });
 
   return (
     <div className="card" style={{ marginTop: 0 }}>
       <div className="card-header">
-        <h3>🧋 Quản lý Đồ uống (Product Service)</h3>
-        <button className="btn-primary" onClick={openCreate}>+ Thêm đồ uống</button>
+        <h3>🧋 Quản lý Đồ uống (Product Service - 8081)</h3>
+        {isAdmin && (
+          <button className="btn-primary" onClick={openCreate}>+ Thêm đồ uống</button>
+        )}
+      </div>
+
+      {!isAdmin && (
+        <div className="alert-info">
+          Bạn đang ở chế độ <strong>{user?.role}</strong> (chỉ xem thực đơn). Chuyển sang <strong>Admin</strong> để thêm/sửa/xóa món.
+        </div>
+      )}
+      {notice && <div className="alert-success">{notice}</div>}
+
+      <div className="search-row" style={{ marginBottom: 14 }}>
+        <div className="search">
+          <span>⌕</span>
+          <input
+            placeholder="Tìm tên đồ uống..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <select
+          value={catFilter}
+          onChange={(e) => setCatFilter(e.target.value)}
+          style={{ border: '1px solid var(--line)', borderRadius: 11, padding: '0 12px', fontSize: 12 }}
+        >
+          <option value="ALL">Tất cả danh mục</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
       </div>
 
       <div className="table-wrap">
@@ -113,29 +161,48 @@ export default function AdminProductsPage() {
           <thead>
             <tr>
               <th>ID</th>
+              <th>Hình</th>
               <th>Tên đồ uống</th>
               <th>Danh mục</th>
               <th>Giá</th>
               <th>Tồn kho</th>
-              <th>Size</th>
-              <th>Thao tác</th>
+              <th>Trạng thái</th>
+              {isAdmin && <th>Thao tác</th>}
             </tr>
           </thead>
           <tbody>
-            {products.map((p) => (
-              <tr key={p.id}>
-                <td>#{p.id}</td>
-                <td><strong>{p.image || '🧋'} {p.name}</strong></td>
-                <td>{p.category}</td>
-                <td>{formatVND(p.price)}</td>
-                <td>{p.quantity}</td>
-                <td>{p.size}</td>
-                <td className="actions-cell">
-                  <button className="btn-sm" onClick={() => openEdit(p)}>Sửa</button>
-                  <button className="btn-sm btn-danger" onClick={() => handleDelete(p.id, p.name)}>Xóa</button>
-                </td>
-              </tr>
-            ))}
+            {filtered.map((p) => {
+              const ok = p.isAvailable !== false && (p.quantity ?? 0) > 0;
+              return (
+                <tr key={p.id}>
+                  <td>#{p.id}</td>
+                  <td>
+                    <img
+                      src={getDrinkPhoto(p)}
+                      alt={p.name}
+                      style={{ width: 38, height: 38, borderRadius: 8, objectFit: 'cover' }}
+                    />
+                  </td>
+                  <td><strong>{p.name}</strong></td>
+                  <td>{p.category}</td>
+                  <td><strong>{formatVND(p.price)}</strong></td>
+                  <td>{p.quantity}</td>
+                  <td>
+                    <span className={`pill ${ok ? 'ok' : 'err'}`}>
+                      {ok ? 'Đang bán' : 'Hết hàng'}
+                    </span>
+                  </td>
+                  {isAdmin && (
+                    <td>
+                      <div className="actions-cell">
+                        <button className="btn-sm" onClick={() => openEdit(p)}>Sửa</button>
+                        <button className="btn-sm btn-danger" onClick={() => handleDelete(p.id, p.name)}>Xóa</button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -165,6 +232,7 @@ export default function AdminProductsPage() {
                   <label>Tên đồ uống *</label>
                   <input
                     type="text"
+                    required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                   />
@@ -174,6 +242,8 @@ export default function AdminProductsPage() {
                     <label>Giá (VNĐ) *</label>
                     <input
                       type="number"
+                      required
+                      min={1}
                       value={form.price}
                       onChange={(e) => setForm({ ...form, price: e.target.value })}
                     />
@@ -182,6 +252,7 @@ export default function AdminProductsPage() {
                     <label>Số lượng tồn</label>
                     <input
                       type="number"
+                      min={0}
                       value={form.quantity}
                       onChange={(e) => setForm({ ...form, quantity: e.target.value })}
                     />

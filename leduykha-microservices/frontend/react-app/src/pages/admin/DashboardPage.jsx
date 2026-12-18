@@ -40,7 +40,9 @@ export default function DashboardPage() {
 
     try {
       const o = await orderService.getAll();
-      const revenue = (o || []).reduce((sum, item) => sum + Number(item.totalAmount || 0), 0);
+      const revenue = (o || [])
+        .filter((item) => !(item.status || '').includes('Đã hủy'))
+        .reduce((sum, item) => sum + Number(item.totalAmount || 0), 0);
       setHealth((h) => ({ ...h, order: 'ONLINE' }));
       setStats((s) => ({ ...s, orders: o.length, revenue }));
     } catch {

@@ -61,7 +61,25 @@ export default function AdminLayout() {
       </aside>
 
       <main className="admin-main">
-        <Outlet />
+        {user.role === 'Client' ? (
+          <div className="card" style={{ marginTop: 0 }}>
+            <h3>🔒 Không có quyền truy cập trang Quản trị</h3>
+            <p className="muted">
+              Bạn đang ở vai trò giả lập <strong>Client (Khách hàng)</strong>. Vui lòng chuyển vai trò sang{' '}
+              <strong>Admin</strong> hoặc <strong>Staff</strong> ở thanh bên trái để tiếp tục, hoặc quay về trang POS.
+            </p>
+            <div className="actions-cell" style={{ marginTop: 12 }}>
+              <button className="btn-primary" onClick={() => setUser(switchMockRole('Admin'))}>
+                Chuyển sang Admin
+              </button>
+              <Link to="/" className="btn-secondary" style={{ textDecoration: 'none' }}>
+                Về trang POS
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <Outlet context={{ user }} />
+        )}
       </main>
     </div>
   );

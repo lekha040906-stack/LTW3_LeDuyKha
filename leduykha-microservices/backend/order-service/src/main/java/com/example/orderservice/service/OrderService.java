@@ -19,15 +19,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+    private static final Map<String, BigDecimal> TOPPING_PRICES = Map.of(
+        "trân châu đen", BigDecimal.valueOf(7000),
+        "trân châu đường đen", BigDecimal.valueOf(7000),
+        "pudding trứng", BigDecimal.valueOf(8000),
+        "thạch trái cây", BigDecimal.valueOf(7000),
+        "thạch phô mai viên", BigDecimal.valueOf(8000),
+        "kem phô mai (macchiato)", BigDecimal.valueOf(10000),
+        "trân châu trắng", BigDecimal.valueOf(6000)
+    );
     private final OrderRepository repository;
     private final ProductClient productClient;
     private final OrderStockProducer orderStockProducer;
@@ -99,7 +110,8 @@ public class OrderService {
 
             BigDecimal unitPrice = product.price();
             BigDecimal sizeExtra = "L".equalsIgnoreCase(itemReq.getSize()) ? BigDecimal.valueOf(5000) : BigDecimal.ZERO;
-            BigDecimal finalItemPrice = unitPrice.add(sizeExtra);
+            BigDecimal toppingExtra = calculateToppingExtra(itemReq.getToppings());
+            BigDecimal finalItemPrice = unitPrice.add(sizeExtra).add(toppingExtra);
             BigDecimal subtotal = finalItemPrice.multiply(BigDecimal.valueOf(itemReq.getQuantity()));
 
             totalAmount = totalAmount.add(subtotal);
@@ -122,11 +134,28 @@ public class OrderService {
             reduceStockAsyncOrFallback(product.id(), itemReq.getQuantity(), order.getOrderCode());
         }
 
+        if (request.getPromoCode() != null && "MOC10".equalsIgnoreCase(request.getPromoCode().trim())) {
+            BigDecimal discount = totalAmount.multiply(BigDecimal.valueOf(0.10)).setScale(0, RoundingMode.HALF_UP);
+            totalAmount = totalAmount.subtract(discount).max(BigDecimal.ZERO);
+        }
+
         order.setTotalAmount(totalAmount);
         order.setItems(orderItems);
 
         Order savedOrder = repository.save(order);
         return toResponseDto(savedOrder);
+    }
+
+    private BigDecimal calculateToppingExtra(String toppings) {
+        if (toppings == null || toppings.isBlank()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (String part : toppings.split(",")) {
+            String key = part.trim().toLowerCase();
+            total = total.add(TOPPING_PRICES.getOrDefault(key, BigDecimal.ZERO));
+        }
+        return total;
     }
 
     private void reduceStockAsyncOrFallback(Long productId, Integer quantity, String orderCode) {

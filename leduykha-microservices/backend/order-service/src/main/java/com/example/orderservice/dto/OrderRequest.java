@@ -19,6 +19,7 @@ public class OrderRequest {
     private String orderType;
 
     private String paymentMethod = "Tiền mặt";
+    private String promoCode;
     private String note;
 
     @NotEmpty(message = "Đơn hàng phải có ít nhất 1 món đồ uống")
@@ -38,6 +39,9 @@ public class OrderRequest {
 
     public String getPaymentMethod() { return paymentMethod; }
     public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getPromoCode() { return promoCode; }
+    public void setPromoCode(String promoCode) { this.promoCode = promoCode; }
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }

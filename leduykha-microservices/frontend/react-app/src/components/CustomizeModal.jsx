@@ -1,18 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatVND } from '../services/api';
 import { getDrinkPhoto } from '../utils/productImages';
-
-const TOPPING_LIST = [
-  { name: 'Trân châu đen', extra: 7000 },
-  { name: 'Pudding trứng', extra: 8000 },
-  { name: 'Thạch trái cây', extra: 7000 },
-];
+import { TOPPING_LIST, calculateUnitPrice } from '../utils/pricing';
 
 export default function CustomizeModal({ product, onClose, onConfirm }) {
   const [size, setSize] = useState('M');
   const [sugar, setSugar] = useState('70%');
   const [ice, setIce] = useState('Bình thường');
   const [toppings, setToppings] = useState([]);
+  const [quantity, setQuantity] = useState(1);
+  const [note, setNote] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (product) {
+      setSize('M');
+      setSugar('70%');
+      setIce('Bình thường');
+      setToppings([]);
+      setQuantity(1);
+      setNote('');
+      setErrorMsg('');
+    }
+  }, [product]);
 
   if (!product) return null;
 
@@ -22,21 +32,24 @@ export default function CustomizeModal({ product, onClose, onConfirm }) {
     );
   };
 
-  const sizeExtra = size === 'L' ? 5000 : 0;
-  const topExtra = toppings.reduce((sum, name) => {
-    const found = TOPPING_LIST.find((t) => t.name === name);
-    return sum + (found ? found.extra : 0);
-  }, 0);
-  const displayPrice = Number(product.price) + sizeExtra + topExtra;
+  const toppingsStr = toppings.join(', ');
+  const unitPrice = calculateUnitPrice(product.price, size, toppingsStr);
+  const totalPrice = unitPrice * quantity;
+  const maxStock = product.quantity ?? 99;
 
   const handleAdd = () => {
-    onConfirm(product, {
-      quantity: 1,
+    const res = onConfirm(product, {
+      quantity,
       size,
       sugar,
       ice,
-      toppings: toppings.join(', '),
+      toppings: toppingsStr,
+      note,
     });
+    if (res && !res.ok) {
+      setErrorMsg(res.message);
+      return;
+    }
     onClose();
   };
 
@@ -56,9 +69,12 @@ export default function CustomizeModal({ product, onClose, onConfirm }) {
           </div>
           <div>
             <h4>{product.name}</h4>
-            <p>{formatVND(displayPrice)}</p>
+            <p>{formatVND(unitPrice)} / ly</p>
+            <small className="muted">Tồn kho: {maxStock} ly</small>
           </div>
         </div>
+
+        {errorMsg && <div className="alert-error">{errorMsg}</div>}
 
         <div className="option">
           <label>Chọn size</label>
@@ -128,8 +144,37 @@ export default function CustomizeModal({ product, onClose, onConfirm }) {
           </div>
         </div>
 
-        <button type="button" className="modal-add" onClick={handleAdd}>
-          Thêm vào đơn hàng • {formatVND(displayPrice)}
+        <div className="form-row" style={{ marginTop: 12 }}>
+          <div className="form-group" style={{ maxWidth: 110, marginBottom: 0 }}>
+            <label>Số lượng</label>
+            <input
+              type="number"
+              min={1}
+              max={maxStock}
+              value={quantity}
+              onChange={(e) =>
+                setQuantity(Math.min(maxStock, Math.max(1, Number(e.target.value) || 1)))
+              }
+            />
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Ghi chú món</label>
+            <input
+              type="text"
+              placeholder="Ít đá, riêng trân châu..."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="modal-add"
+          disabled={maxStock <= 0}
+          onClick={handleAdd}
+        >
+          Thêm vào đơn hàng • {formatVND(totalPrice)}
         </button>
       </div>
     </div>

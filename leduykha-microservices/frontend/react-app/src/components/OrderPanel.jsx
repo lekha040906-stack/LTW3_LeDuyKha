@@ -2,64 +2,105 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { orderService } from '../services/orderService';
+import { paymentService } from '../services/paymentService';
 import { extractApiError, formatVND } from '../services/api';
 import { getDrinkPhoto } from '../utils/productImages';
 
 export default function OrderPanel() {
-  const { cartItems, updateQuantity, removeItem, clearCart, totalCount, totalAmount } = useCart();
+  const {
+    cartItems,
+    updateQuantity,
+    removeItem,
+    clearCart,
+    totalCount,
+    totalAmount,
+    promoCode,
+    setPromoCode,
+    isPromoValid,
+    discountAmount,
+    finalAmount,
+  } = useCart();
   const navigate = useNavigate();
 
   const [orderType, setOrderType] = useState('Tại bàn');
+  const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
+  const [payImmediately, setPayImmediately] = useState(true);
   const [showCustomerEdit, setShowCustomerEdit] = useState(false);
   const [customerName, setCustomerName] = useState('Khách lẻ');
   const [phone, setPhone] = useState('0901234567');
-  const [promoCode, setPromoCode] = useState('');
-  const [discountValue, setDiscountValue] = useState(0);
+  const [promoInput, setPromoInput] = useState(promoCode);
+  const [promoFeedback, setPromoFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState(null);
 
-  const finalTotal = Math.max(0, totalAmount - discountValue);
-
   const applyPromo = () => {
-    const code = promoCode.trim().toUpperCase();
+    const code = promoInput.trim().toUpperCase();
+    setPromoCode(code);
     if (code === 'MOC10' && totalAmount > 0) {
-      setDiscountValue(Math.round(totalAmount * 0.1));
-      alert('Đã áp dụng mã MOC10: giảm 10%!');
+      setPromoFeedback('Đã áp dụng mã MOC10 (giảm 10%).');
+    } else if (!code) {
+      setPromoFeedback('');
     } else {
-      setDiscountValue(0);
-      alert('Mã không hợp lệ. Thử mã MOC10 nhé!');
+      setPromoFeedback('Mã không hợp lệ. Dùng mã MOC10 để giảm 10%.');
     }
   };
 
   const handleCheckout = async () => {
-    if (cartItems.length === 0) {
-      alert('Bạn chưa chọn món nào!');
+    if (cartItems.length === 0) return;
+
+    const cleanName = customerName.trim();
+    const cleanPhone = phone.trim();
+    if (!cleanName) {
+      setApiError({ message: 'Vui lòng nhập tên khách hàng.' });
+      setShowCustomerEdit(true);
       return;
     }
+    if (!/^(0|\+84)[35789][0-9]{8}$/.test(cleanPhone)) {
+      setApiError({ message: 'Số điện thoại phải đúng định dạng Việt Nam (10 số).' });
+      setShowCustomerEdit(true);
+      return;
+    }
+
     setSubmitting(true);
     setApiError(null);
     try {
       const payload = {
-        customerName: customerName.trim() || 'Khách lẻ',
-        phone: phone.trim() || '0901234567',
+        customerName: cleanName,
+        phone: cleanPhone,
         orderType,
-        paymentMethod: 'Tiền mặt',
-        note: discountValue > 0 ? `Áp dụng mã ${promoCode.toUpperCase()}` : '',
+        paymentMethod,
+        promoCode: isPromoValid ? 'MOC10' : '',
+        note: isPromoValid ? 'Áp dụng mã MOC10 (-10%)' : '',
         items: cartItems.map((item) => ({
           productId: item.productId,
           quantity: Number(item.quantity),
           size: item.size || 'M',
           sugar: item.sugar || '70%',
-          ice: item.ice || '50% đá',
+          ice: item.ice || 'Bình thường',
           toppings: item.toppings || '',
           note: item.note || '',
         })),
       };
 
-      const orderRes = await orderService.create(payload);
+      let orderRes = await orderService.create(payload);
+
+      if (payImmediately && orderRes?.orderCode) {
+        try {
+          await paymentService.payOrder({
+            orderCode: orderRes.orderCode,
+            method: paymentMethod,
+          });
+          orderRes = { ...orderRes, status: 'Hoàn thành (Completed)' };
+        } catch (payErr) {
+          // Order already created; surface payment warning on success page
+          console.warn('Payment skipped:', payErr);
+        }
+      }
+
       clearCart();
-      setDiscountValue(0);
-      setPromoCode('');
+      setPromoInput('');
+      setPromoFeedback('');
+      window.dispatchEvent(new CustomEvent('moctea:order-created'));
       navigate('/order-success', { state: { order: orderRes } });
     } catch (err) {
       setApiError(extractApiError(err));
@@ -196,15 +237,40 @@ export default function OrderPanel() {
       )}
 
       <div className="summary">
-        <div className="promo">
+        <div className="promo" style={{ marginBottom: promoFeedback ? 6 : 14 }}>
           <input
             placeholder="Nhập mã giảm giá (MOC10)"
-            value={promoCode}
-            onChange={(e) => setPromoCode(e.target.value)}
+            value={promoInput}
+            onChange={(e) => setPromoInput(e.target.value)}
           />
           <button type="button" onClick={applyPromo}>
             ÁP DỤNG
           </button>
+        </div>
+        {promoFeedback && (
+          <div className="muted" style={{ marginBottom: 10, color: isPromoValid ? 'var(--green)' : '#b45309' }}>
+            {promoFeedback}
+          </div>
+        )}
+
+        <div className="form-row" style={{ marginBottom: 10, alignItems: 'center' }}>
+          <select
+            value={paymentMethod}
+            onChange={(e) => setPaymentMethod(e.target.value)}
+            style={{ flex: 1, padding: '7px 10px', borderRadius: 8, border: '1px solid var(--line)', fontSize: 11 }}
+          >
+            <option value="Tiền mặt">💵 Tiền mặt</option>
+            <option value="Chuyển khoản VietQR">🏦 VietQR</option>
+            <option value="MoMo">📱 Ví MoMo</option>
+          </select>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={payImmediately}
+              onChange={(e) => setPayImmediately(e.target.checked)}
+            />
+            Thu tiền ngay
+          </label>
         </div>
 
         <div className="sum-line">
@@ -212,16 +278,12 @@ export default function OrderPanel() {
           <strong>{formatVND(totalAmount)}</strong>
         </div>
         <div className="sum-line">
-          <span>Giảm giá</span>
-          <strong>-{formatVND(discountValue)}</strong>
-        </div>
-        <div className="sum-line">
-          <span>Thuế / phí</span>
-          <strong>0đ</strong>
+          <span>Giảm giá {isPromoValid ? '(MOC10)' : ''}</span>
+          <strong>-{formatVND(discountAmount)}</strong>
         </div>
         <div className="sum-line total">
           <span>Tổng thanh toán</span>
-          <strong>{formatVND(finalTotal)}</strong>
+          <strong>{formatVND(finalAmount)}</strong>
         </div>
 
         <button
@@ -230,7 +292,11 @@ export default function OrderPanel() {
           disabled={submitting || cartItems.length === 0}
           onClick={handleCheckout}
         >
-          {submitting ? 'Đang tạo đơn...' : 'Thanh toán  →'}
+          {submitting
+            ? 'Đang xử lý đơn...'
+            : payImmediately
+              ? 'Thanh toán & Tạo đơn  →'
+              : 'Gửi đơn pha chế  →'}
         </button>
         <div className="payment-note">🔒 Giao dịch an toàn · Mộc Tea POS</div>
       </div>
