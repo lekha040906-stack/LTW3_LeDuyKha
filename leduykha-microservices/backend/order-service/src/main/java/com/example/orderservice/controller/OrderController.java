@@ -56,6 +56,11 @@ public class OrderController {
         return ResponseEntity.ok(service.toResponseDto(service.update(id, order)));
     }
 
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<OrderResponse> cancelOrder(@PathVariable Long id) {
+        return ResponseEntity.ok(service.cancelOrder(id));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);

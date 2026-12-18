@@ -1,0 +1,82 @@
+{
+  "info": {
+    "name": "Moc Tea Microservices - Le Duy Kha (2124110074)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Product Service (8081)",
+      "item": [
+        { "name": "GET All Products", "request": { "method": "GET", "url": "http://localhost:8081/api/products" } },
+        { "name": "GET Product By ID", "request": { "method": "GET", "url": "http://localhost:8081/api/products/1" } },
+        {
+          "name": "POST Create Product",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Trà sữa Mộc Đặc Biệt\",\n  \"price\": 45000,\n  \"quantity\": 50,\n  \"description\": \"Trà sữa thơm béo\",\n  \"size\": \"M\",\n  \"categoryId\": 1,\n  \"brandId\": 1\n}" },
+            "url": "http://localhost:8081/api/products"
+          }
+        },
+        { "name": "GET All Categories", "request": { "method": "GET", "url": "http://localhost:8081/api/categories" } },
+        { "name": "GET All Brands", "request": { "method": "GET", "url": "http://localhost:8081/api/brands" } }
+      ]
+    },
+    {
+      "name": "Order Service (8082)",
+      "item": [
+        { "name": "GET All Orders", "request": { "method": "GET", "url": "http://localhost:8082/api/orders" } },
+        { "name": "GET Verify RestClient Product 1", "request": { "method": "GET", "url": "http://localhost:8082/api/orders/product/1" } },
+        {
+          "name": "POST Place Order (RestClient + RabbitMQ)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Lê Duy Kha\",\n  \"phone\": \"0901234567\",\n  \"orderType\": \"Mang đi\",\n  \"paymentMethod\": \"Tiền mặt\",\n  \"items\": [\n    { \"productId\": 1, \"quantity\": 2, \"size\": \"L\", \"sugar\": \"70%\", \"ice\": \"50% đá\" }\n  ]\n}" },
+            "url": "http://localhost:8082/api/orders"
+          }
+        },
+        { "name": "POST Cancel Order (RabbitMQ Restore Stock)", "request": { "method": "POST", "url": "http://localhost:8082/api/orders/1/cancel" } },
+        {
+          "name": "POST Demo RabbitMQ Email JSON",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"to\": \"khachhang@moctea.vn\",\n  \"subject\": \"Xác nhận đơn hàng\",\n  \"content\": \"Cảm ơn bạn đã đặt trà sữa tại Mộc Tea!\"\n}" },
+            "url": "http://localhost:8082/api/demo/email"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer Service (8083)",
+      "item": [
+        { "name": "GET All Customers", "request": { "method": "GET", "url": "http://localhost:8083/api/customers" } },
+        {
+          "name": "POST Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Nguyễn Minh Tuấn\",\n  \"phone\": \"0909888777\",\n  \"email\": \"tuan@gmail.com\"\n}" },
+            "url": "http://localhost:8083/api/customers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment Service (8085)",
+      "item": [
+        { "name": "GET All Payments", "request": { "method": "GET", "url": "http://localhost:8085/api/payments" } },
+        {
+          "name": "POST Pay Order (RestClient + RabbitMQ Loyalty)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"orderCode\": \"ORDER-TRA-SUA-005\",\n  \"method\": \"Chuyển khoản VietQR\"\n}" },
+            "url": "http://localhost:8085/api/payments/pay"
+          }
+        }
+      ]
+    }
+  ]
+}

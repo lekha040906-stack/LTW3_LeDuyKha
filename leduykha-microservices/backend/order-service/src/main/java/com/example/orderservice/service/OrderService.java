@@ -13,6 +13,8 @@ import com.example.orderservice.exception.ProductUnavailableException;
 import com.example.orderservice.exception.ResourceNotFoundException;
 import com.example.orderservice.messaging.OrderStockProducer;
 import com.example.orderservice.repository.OrderRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +27,7 @@ import java.util.stream.Collectors;
 @Service
 public class OrderService {
 
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
     private final OrderRepository repository;
     private final ProductClient productClient;
     private final OrderStockProducer orderStockProducer;
@@ -130,13 +133,40 @@ public class OrderService {
         try {
             orderStockProducer.sendStockReduce(new StockReduceMessage(productId, quantity, orderCode));
         } catch (Exception rabbitEx) {
-            System.err.println("Cảnh báo: RabbitMQ chưa sẵn sàng (" + rabbitEx.getMessage() + "), chuyển sang gọi đồng bộ RestClient.");
+            log.warn("RabbitMQ chưa sẵn sàng ({}), chuyển sang gọi đồng bộ RestClient.", rabbitEx.getMessage());
             try {
                 productClient.reduceStock(productId, quantity);
             } catch (Exception httpEx) {
-                System.err.println("Cảnh báo: Không thể giảm tồn kho sản phẩm " + productId + ": " + httpEx.getMessage());
+                log.error("Không thể giảm tồn kho sản phẩm {}: {}", productId, httpEx.getMessage());
             }
         }
+    }
+
+    @Transactional
+    public OrderResponse cancelOrder(Long id) {
+        Order order = getById(id);
+        if (order.getStatus() != null && order.getStatus().contains("Đã hủy")) {
+            throw new IllegalArgumentException("Đơn hàng " + order.getOrderCode() + " đã bị hủy trước đó.");
+        }
+        if (order.getStatus() != null && order.getStatus().contains("Hoàn thành")) {
+            throw new IllegalArgumentException("Không thể hủy đơn hàng đã hoàn thành.");
+        }
+        order.setStatus("Đã hủy (Cancelled)");
+        Order saved = repository.save(order);
+        log.info("Đã hủy đơn hàng {}, gửi sự kiện hoàn tồn kho qua RabbitMQ", saved.getOrderCode());
+
+        if (saved.getItems() != null) {
+            for (OrderItem item : saved.getItems()) {
+                try {
+                    orderStockProducer.sendStockRestore(
+                        new StockReduceMessage(item.getProductId(), item.getQuantity(), saved.getOrderCode())
+                    );
+                } catch (Exception ex) {
+                    log.warn("Không thể gửi hoàn kho qua RabbitMQ cho sản phẩm {}: {}", item.getProductId(), ex.getMessage());
+                }
+            }
+        }
+        return toResponseDto(saved);
     }
 
     public Order update(Long id, Order details) {

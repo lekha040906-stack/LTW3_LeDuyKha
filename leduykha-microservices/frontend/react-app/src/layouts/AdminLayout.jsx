@@ -1,6 +1,14 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { getAvailableRoles, getCurrentUser, switchMockRole } from '../services/authService';
 
 export default function AdminLayout() {
+  const [user, setUser] = useState(getCurrentUser());
+
+  const handleRoleChange = (e) => {
+    setUser(switchMockRole(e.target.value));
+  };
+
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
@@ -8,9 +16,19 @@ export default function AdminLayout() {
           <span>🧋</span>
           <div>
             <strong>Admin Panel</strong>
-            <small>Quản trị Microservices</small>
+            <small>{user.fullName} ({user.role})</small>
           </div>
         </div>
+
+        <div className="form-group" style={{ marginTop: 12, marginBottom: 4 }}>
+          <label style={{ fontSize: 10, color: '#89958f' }}>Vai trò giả lập (Mock Auth)</label>
+          <select value={user.role} onChange={handleRoleChange}>
+            {getAvailableRoles().map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+        </div>
+
         <nav className="sidebar-nav">
           <NavLink to="/admin" end className={({ isActive }) => (isActive ? 'side-link active' : 'side-link')}>
             📊 Dashboard
@@ -22,15 +40,22 @@ export default function AdminLayout() {
             🏷️ Thương hiệu
           </NavLink>
           <NavLink to="/admin/products" className={({ isActive }) => (isActive ? 'side-link active' : 'side-link')}>
-            🧋 Đồ uống (Products)
+            🧋 Đồ uống (8081)
           </NavLink>
           <NavLink to="/admin/orders" className={({ isActive }) => (isActive ? 'side-link active' : 'side-link')}>
-            📋 Đơn hàng (Orders)
+            📋 Đơn hàng (8082)
+          </NavLink>
+          <NavLink to="/admin/customers" className={({ isActive }) => (isActive ? 'side-link active' : 'side-link')}>
+            👥 Khách hàng (8083)
+          </NavLink>
+          <NavLink to="/admin/payments" className={({ isActive }) => (isActive ? 'side-link active' : 'side-link')}>
+            💳 Thanh toán (8085)
           </NavLink>
         </nav>
+
         <div className="sidebar-footer">
           <Link to="/" className="btn-secondary full-width" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
-            ← Về trang Khách hàng
+            ← Về trang POS Khách hàng
           </Link>
         </div>
       </aside>

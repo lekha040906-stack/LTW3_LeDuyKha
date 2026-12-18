@@ -11,6 +11,8 @@ import AdminCategoriesPage from '../pages/admin/AdminCategoriesPage';
 import AdminBrandsPage from '../pages/admin/AdminBrandsPage';
 import AdminProductsPage from '../pages/admin/AdminProductsPage';
 import AdminOrdersPage from '../pages/admin/AdminOrdersPage';
+import AdminCustomersPage from '../pages/admin/AdminCustomersPage';
+import AdminPaymentsPage from '../pages/admin/AdminPaymentsPage';
 
 export default function AppRoutes() {
   return (
@@ -30,6 +32,8 @@ export default function AppRoutes() {
           <Route path="brands" element={<AdminBrandsPage />} />
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="customers" element={<AdminCustomersPage />} />
+          <Route path="payments" element={<AdminPaymentsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -116,6 +116,16 @@ public class ProductService {
         return repository.save(product);
     }
 
+    public Product restoreStock(Long id, Integer quantity) {
+        Product product = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));
+        product.setQuantity(product.getQuantity() + quantity);
+        if (product.getQuantity() > 0) {
+            product.setIsAvailable(true);
+        }
+        return repository.save(product);
+    }
+
     public Product updateFromDto(Long id, ProductRequest request) {
         Product product = repository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));

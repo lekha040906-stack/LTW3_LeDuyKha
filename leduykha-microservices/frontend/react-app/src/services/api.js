@@ -10,6 +10,16 @@ export const orderApi = axios.create({
   timeout: 10000,
 });
 
+export const customerApi = axios.create({
+  baseURL: import.meta.env.VITE_CUSTOMER_API_URL || 'http://localhost:8083/api',
+  timeout: 10000,
+});
+
+export const paymentApi = axios.create({
+  baseURL: import.meta.env.VITE_PAYMENT_API_URL || 'http://localhost:8085/api',
+  timeout: 10000,
+});
+
 export function formatVND(amount) {
   return Number(amount || 0).toLocaleString('vi-VN') + 'đ';
 }

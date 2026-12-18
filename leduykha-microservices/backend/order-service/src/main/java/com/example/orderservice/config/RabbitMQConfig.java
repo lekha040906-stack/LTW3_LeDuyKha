@@ -21,6 +21,8 @@ public class RabbitMQConfig {
     public static final String ORDER_EXCHANGE = "order.exchange";
     public static final String STOCK_QUEUE = "order.stock.queue";
     public static final String STOCK_ROUTING_KEY = "order.stock.reduce";
+    public static final String STOCK_RESTORE_QUEUE = "order.stock.restore.queue";
+    public static final String STOCK_RESTORE_ROUTING_KEY = "order.stock.restore";
 
     @Bean
     public Queue emailQueue() {
@@ -38,8 +40,18 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue stockRestoreQueue() {
+        return new Queue(STOCK_RESTORE_QUEUE, true);
+    }
+
+    @Bean
     public Binding stockBinding(Queue stockQueue, DirectExchange orderExchange) {
         return BindingBuilder.bind(stockQueue).to(orderExchange).with(STOCK_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding stockRestoreBinding(Queue stockRestoreQueue, DirectExchange orderExchange) {
+        return BindingBuilder.bind(stockRestoreQueue).to(orderExchange).with(STOCK_RESTORE_ROUTING_KEY);
     }
 
     @Bean
